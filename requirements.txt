@@ -2,3 +2,5 @@ flask
 gunicorn
 twilio
 psycopg2-binary
+qrcode
+pywebpush
