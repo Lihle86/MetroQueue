@@ -203,13 +203,71 @@ SHAREBOX = ("<p><button onclick='shareLink({{ link|tojson }},{{ g.name|tojson }}
 
 # ---------- PUBLIC ----------
 HOME = STYLE + """
-<h1>Virtual Queue</h1>
-<p>Join a queue from anywhere. Wait wherever you like and come when your number is near.</p>
+<h1>MetroQueue</h1>
+<p>Join a queue from anywhere. Wait safely at home, use a restroom, or buy food until your number is near.</p>
+
+<div style="background:#eaf7f0;border-left:4px solid #0a9f6e;padding:12px;border-radius:10px;margin:14px 0;">
+  <b>Not sure which line to join? Ask MetroQueue AI</b>
+  <p style="margin:6px 0;font-size:0.92em;">Type what you need (e.g., <i>"lost ID"</i>, <i>"clinic chronic pills"</i>, <i>"child immunisation"</i>, or <i>"SASSA card"</i>):</p>
+  <input id="aiQuery" placeholder="Describe what you came for today..." style="width:100%;box-sizing:border-box;margin-bottom:8px;">
+  <button type="button" onclick="askQueueAI()" style="background:#0a9f6e;color:#fff;border:none;font-weight:bold;width:100%;">Find My Exact Queue</button>
+  <div id="aiResult" style="margin-top:10px;"></div>
+</div>
+
 <h3>Available queues</h3>
-{% for g in groups %}<p>""" + LOGO + """<a style="font-size:1.3em" href="/q/{{ g.slug }}">{{ g.name }}</a></p>
+{% for g in groups %}
+<p class="q-item" data-name="{{ g.name }}" data-slug="{{ g.slug }}">""" + LOGO + """<a style="font-size:1.2em;font-weight:bold;" href="/q/{{ g.slug }}">{{ g.name }}</a></p>
 {% else %}<p>No queues yet.</p>{% endfor %}
 <hr><a href="/admin">Organisation login / create a queue</a>
+
+<script>
+const AI_RULES = [
+  { keys: ["child", "baby", "kids", "immunisation", "vaccine", "umntwana"], hint: "Child Health", docs: "Road to Health booklet & parent ID" },
+  { keys: ["chronic", "club", "pills", "medication", "repeat", "amayeza", "diabetes", "bp"], hint: "Chronic", docs: "Green clinic card & chronic prescription" },
+  { keys: ["no card", "new patient", "first time", "lost card", "open file", "andina"], hint: "No Clinic Card", docs: "South African ID / birth certificate & proof of address" },
+  { keys: ["clinic", "sick", "pain", "flu", "1 day", "one day", "with card", "igula"], hint: "Clinic", docs: "Clinic card & ID / passport" },
+  { keys: ["collect", "collection", "ready", "sms", "pickup", "thatha"], hint: "Collection", docs: "Old ID / receipt & SMS notification" },
+  { keys: ["lost", "stolen", "damaged", "replace", "lahlekile"], hint: "Lost", docs: "SAPS police affidavit & proof of residence" },
+  { keys: ["first", "start", "shoot", "new id", "apply", "qala"], hint: "First-Time", docs: "Birth certificate & parent/guardian ID" },
+  { keys: ["birth", "death", "marriage", "certificate", "umtshato"], hint: "Certificate", docs: "Applicant ID & hospital/supporting notice" },
+  { keys: ["old age", "pension", "disability", "medical", "umdala"], hint: "Old Age", docs: "Original ID & medical report (if disability)" },
+  { keys: ["sassa card", "pin", "blocked", "expired", "renew", "ikhadi"], hint: "Card", docs: "Original ID & existing SASSA card" },
+  { keys: ["sassa", "grant", "srd", "350", "appeal", "status", "isikhalazo"], hint: "SASSA", docs: "ID document & reference number" }
+];
+
+function askQueueAI() {
+  const raw = document.getElementById("aiQuery").value.trim().toLowerCase();
+  const box = document.getElementById("aiResult");
+  const items = Array.from(document.querySelectorAll(".q-item"));
+  if (!raw) { box.innerHTML = "<small>Please type what you need help with first.</small>"; return; }
+  if (!items.length) { box.innerHTML = "<small>No active queues are open right now.</small>"; return; }
+
+  let matchedRule = null;
+  for (const r of AI_RULES) {
+    if (r.keys.some(k => raw.includes(k))) { matchedRule = r; break; }
+  }
+
+  let bestEl = null;
+  let bestScore = 0;
+  items.forEach(el => {
+    const name = el.dataset.name.toLowerCase();
+    let score = 0;
+    raw.split(/\s+/).forEach(w => { if (w.length > 2 && name.includes(w)) score += 3; });
+    if (matchedRule && name.includes(matchedRule.hint.toLowerCase())) score += 6;
+    if (score > bestScore) { bestScore = score; bestEl = el; }
+  });
+
+  const target = bestEl || items[0];
+  const docs = matchedRule ? matchedRule.docs : "Please bring your ID or reference number.";
+  box.innerHTML = `<div style="background:#fff;padding:10px;border-radius:8px;border:1px solid #0a9f6e;">
+    <div><b>Recommended Line:</b> ${target.dataset.name}</div>
+    <div style="margin:6px 0;font-size:0.9em;"><b>Bring with you:</b> ${docs}</div>
+    <a class="btn" style="background:#0a9f6e;color:#fff;border:none;font-weight:bold;margin-top:4px;" href="/q/${target.dataset.slug}">Join ${target.dataset.name} &rarr;</a>
+  </div>`;
+}
+</script>
 """
+
 
 @app.route("/")
 def home():
