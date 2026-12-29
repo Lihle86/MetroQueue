@@ -553,15 +553,68 @@ DASH = STYLE + """
 <h2>My groups</h2>
 <p><small>These stay here until you delete them.</small></p>
 {% for g in groups %}
-<p>""" + LOGO + """<a style="font-size:1.3em" href="/admin/g/{{ g.id }}">{{ g.name }}</a>
- &nbsp;<small>/q/{{ g.slug }}</small></p>
+<p>""" + LOGO + """<a style="font-size:1.2em;font-weight:bold;" href="/admin/g/{{ g.id }}">{{ g.name }}</a> &nbsp;<small>/q/{{ g.slug }}</small></p>
 {% else %}<p>You have no groups yet.</p>{% endfor %}
-<h3>Create a group</h3>
+
+<div style="background:#eaf7f0;border-left:4px solid #0a9f6e;padding:12px;border-radius:10px;margin:16px 0;">
+  <b>Quick Setup: Add Department Lines (1-Tap)</b>
+  <p style="margin:6px 0;font-size:0.9em;">Tap an organisation type to automatically create all its service queues:</p>
+  <button type="button" onclick="seedDept('clinic')">+ Community Clinic</button>
+  <button type="button" onclick="seedDept('home_affairs')">+ Home Affairs</button>
+  <button type="button" onclick="seedDept('sassa')">+ SASSA Office</button>
+  <button type="button" onclick="seedDept('private')">+ Private Company</button>
+  <div id="seedStatus" style="margin-top:6px;font-size:0.9em;font-weight:bold;color:#0a9f6e;"></div>
+</div>
+
+<h3>Create a custom group</h3>
 <form method="post" action="/admin/create">
-  <input name="name" placeholder="e.g. SARS Cape Town" maxlength="60" required>
-  <button>Create</button></form><br>
+  <input name="name" placeholder="e.g. SARS Cape Town or Reception" maxlength="60" required>
+  <button style="background:#0a9f6e;color:#fff;border:none;font-weight:bold;">Create</button>
+</form><br>
 <form method="post" action="/admin/logout"><button>Logout</button></form>
+
+<script>
+const PRESETS = {
+  clinic: [
+    "Clinic - Child Health & Immunisation",
+    "Clinic - Chronic Club (Medication)",
+    "Clinic - 1-Day Visit (With Clinic Card)",
+    "Clinic - New Patient (No Clinic Card)"
+  ],
+  home_affairs: [
+    "Home Affairs - Smart ID & Passport Collection",
+    "Home Affairs - First-Time ID Application",
+    "Home Affairs - Lost or Damaged ID",
+    "Home Affairs - Birth & Death Certificates"
+  ],
+  sassa: [
+    "SASSA - Old Age & Disability Grants",
+    "SASSA - Child Support & SRD Grants",
+    "SASSA - Card Renewal & PIN Reset",
+    "SASSA - Grant Status & Appeals"
+  ],
+  private: [
+    "Private Desk - General Walk-In Service",
+    "Private Desk - Collections & Drop-Offs",
+    "Private Desk - Consultations & Accounts"
+  ]
+};
+
+async function seedDept(type) {
+  const list = PRESETS[type] || [];
+  const status = document.getElementById("seedStatus");
+  status.textContent = "Creating department lines...";
+  for (const name of list) {
+    const fd = new URLSearchParams();
+    fd.append("name", name);
+    await fetch("/admin/create", { method: "POST", body: fd });
+  }
+  status.textContent = "Done! Refreshing...";
+  location.reload();
+}
+</script>
 """
+
 
 @app.route("/admin/dashboard")
 def dashboard():
